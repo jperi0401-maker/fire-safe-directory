@@ -16,6 +16,121 @@ const measureClass = {
   "defensible-space": "C-27",
 };
 
+const classificationNames = {
+  A: "General engineering",
+  B: "General building",
+  B2: "Residential remodeling",
+  C2: "Insulation and acoustical",
+  C4: "Boilers and steam fitting",
+  C5: "Framing and rough carpentry",
+  C6: "Cabinets and finish carpentry",
+  C7: "Low-voltage systems",
+  C8: "Concrete",
+  C9: "Drywall",
+  C10: "Electrical",
+  C11: "Elevators",
+  C12: "Earthwork and paving",
+  C13: "Fencing",
+  C15: "Flooring",
+  C16: "Fire protection",
+  C17: "Windows and glass",
+  C20: "Heating and air conditioning",
+  C21: "Building moving and demolition",
+  C22: "Asbestos abatement",
+  C23: "Ornamental metal",
+  C27: "Landscaping",
+  C28: "Locks and security equipment",
+  C29: "Masonry",
+  C31: "Construction traffic control",
+  C32: "Parking and highway improvement",
+  C33: "Painting",
+  C34: "Pipeline",
+  C35: "Lathing and plastering",
+  C36: "Plumbing",
+  C38: "Refrigeration",
+  C39: "Roofing",
+  C42: "Sanitation systems",
+  C43: "Sheet metal",
+  C45: "Signs",
+  C46: "Solar",
+  C47: "Manufactured housing",
+  C49: "Tree and palm",
+  C50: "Reinforcing steel",
+  C51: "Structural steel",
+  C53: "Swimming pools",
+  C54: "Tile",
+  C55: "Water conditioning",
+  C57: "Well drilling",
+  C60: "Welding",
+  C61: "Limited specialty",
+  D3: "Awnings",
+  D4: "Central vacuum systems",
+  D6: "Concrete-related services",
+  D9: "Drilling and blasting",
+  D10: "Elevated floors",
+  D12: "Synthetic products",
+  D16: "Hardware, locks, and safes",
+  D21: "Machinery and pumps",
+  D24: "Metal products",
+  D28: "Doors and gates",
+  D29: "Wallpaper",
+  D30: "Pile driving",
+  D31: "Pole installation",
+  D34: "Prefabricated equipment",
+  D35: "Pool and spa maintenance",
+  D38: "Sand and water blasting",
+  D39: "Scaffolding",
+  D40: "Service station equipment",
+  D41: "Siding and decking",
+  D42: "Non-electrical signs",
+  D49: "Tree service",
+  D50: "Suspended ceilings",
+  D52: "Window coverings",
+  D53: "Wood tanks",
+  D56: "Trenching",
+  D59: "Hydroseed spraying",
+  D62: "Air and water balancing",
+  D63: "Construction cleanup",
+  D64: "Non-specialized work",
+  D65: "Weatherization",
+  ASB: "Asbestos certification",
+  HAZ: "Hazardous substance removal",
+};
+
+function classificationKey(code) {
+  const raw = String(code || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
+  const match = raw.match(/^([A-Z]+?)0*(\d+)$/);
+  return match ? match[1] + String(Number(match[2])) : raw;
+}
+
+function classificationLabels(codes) {
+  const labels = [];
+  const seen = new Set();
+  for (const code of codes || []) {
+    const parts = String(code).split(/[/,]/).map(classificationKey).filter(Boolean);
+    const specific = parts.filter((part) => part !== "C61");
+    for (const key of specific.length ? specific : parts) {
+      const label = classificationNames[key] || "Other specialty work";
+      if (seen.has(label)) continue;
+      seen.add(label);
+      labels.push(label);
+    }
+  }
+  return labels;
+}
+
+function classificationBlock(codes) {
+  const labels = classificationLabels(codes);
+  if (!labels.length) return "";
+  return `
+    <div class="class-block">
+      <p class="class-label">Contractor classifications</p>
+      <ul class="class-list">
+        ${labels.map((label) => `<li>${esc(label)}</li>`).join("")}
+      </ul>
+    </div>`;
+}
+
 const state = {
   heroIndex: 0,
   timer: null,
@@ -188,13 +303,13 @@ function licenseMark(record) {
 function contractorCard(row) {
   const license = String(row.license_number);
   const claimed = state.claims.has(license);
-  const classes = (row.classifications || []).join(", ");
   return `
     <article class="list-card">
       <div>
         <h3>${esc(row.business_name)}</h3>
         <p class="meta">${esc(row.city || "California")}, ${esc(row.county || "")} County · ${esc(row.business_type || "Contractor")}</p>
-        <p class="meta">License ${esc(license)}${classes ? ` · ${esc(classes)}` : ""} · Expires ${esc(row.expiration_date || "—")}</p>
+        <p class="meta">License ${esc(license)} · Expires ${esc(row.expiration_date || "—")}</p>
+        ${classificationBlock(row.classifications)}
         <div class="chips">
           ${licenseMark(row)}
           ${claimed ? `<span class="chip teal">Profile claimed</span>` : ""}
@@ -236,7 +351,7 @@ function liveCard(row) {
       <div class="pro-body">
         <h3>${esc(row.business_name)}</h3>
         <p class="meta">${esc(row.county || "California")} County · License ${esc(row.license_number)}</p>
-        <p>${esc((row.classifications || []).join(", ") || "Licensed contractor")}</p>
+        ${classificationBlock(row.classifications)}
         <div class="chips">${licenseMark(row)}</div>
         <a class="btn block" href="/pros?license=${encodeURIComponent(row.license_number)}" data-link>View this license</a>
       </div>
@@ -398,7 +513,7 @@ function prosPage(params, payload) {
   } else {
     const maxPage = payload.pagination ? Math.ceil(payload.pagination.total / payload.pagination.page_size) : 1;
     body = `
-      <p class="count">${Number(total || 0).toLocaleString("en-US")} license ${Number(total) === 1 ? "record" : "records"}${trade ? ` · classification ${esc(trade)}` : ""}</p>
+      <p class="count">${Number(total || 0).toLocaleString("en-US")} license ${Number(total) === 1 ? "record" : "records"}${trade ? ` · ${esc(classificationLabels([trade])[0] || "this trade")}` : ""}</p>
       <div class="list">${rows.map(contractorCard).join("")}</div>
       ${maxPage > 1 ? `<p class="pager">
         ${pageNum > 1 ? `<a class="btn ghost" href="${pageLink(pageNum - 1)}" data-link>Previous</a>` : ""}
@@ -515,7 +630,7 @@ function measurePage(slug) {
         <div class="side-stack">
           <div class="panel">
             <h3>Pros</h3>
-            <p>Licensed contractors are looked up from the public CSLB file${measureClass[slug] ? `, using classification ${esc(measureClass[slug])}` : ""}.</p>
+            <p>Licensed contractors are looked up from the public CSLB file${measureClass[slug] ? `, limited to ${esc(classificationLabels([measureClass[slug]])[0] || "this trade").toLowerCase()}` : ""}.</p>
             <a class="btn" href="/pros?measure=${slug}" data-link>Find licensed pros</a>
           </div>
           <div class="panel">
@@ -720,7 +835,8 @@ function claimPage(record) {
         <aside class="panel">
           <h3>${esc(record.business_name)}</h3>
           <p>${esc(record.city || "")}, ${esc(record.county || "")} County</p>
-          <p>License ${esc(record.license_number)} · ${(record.classifications || []).map(esc).join(", ")}</p>
+          <p>License ${esc(record.license_number)}</p>
+          ${classificationBlock(record.classifications)}
           <p>${licenseMark(record)}</p>
           <p class="fine">Status is a point-in-time reading of the public file. Open the CSLB record before you hire or rely on it.</p>
         </aside>

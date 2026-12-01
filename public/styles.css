@@ -250,6 +250,32 @@ h1 {
 .pro-body { padding: 16px 18px 18px; }
 .pro-body h3 { margin: 0 0 4px; font-size: 28px; text-transform: uppercase; color: var(--navy); }
 .meta { color: var(--muted); font-size: 15px; margin: 0 0 8px; }
+.class-block { margin: 2px 0 10px; }
+.class-label {
+  margin: 0 0 6px;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--green);
+}
+.class-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.class-list li {
+  background: var(--sand);
+  color: var(--navy);
+  border-radius: 999px;
+  padding: 4px 10px;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.3;
+}
 .chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0 14px; }
 .chip {
   background: var(--sage-soft);
