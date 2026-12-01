@@ -279,7 +279,7 @@ function footer() {
         ])}
       </div>
       <div class="wrap legal">
-        <p>A checkmark means the public license record status is CLEAR. It does not mean this directory inspected the work or recommends the business. Confirm the current status on the CSLB record. Firewise USA is a registered trademark of the National Fire Protection Association. This demo is not affiliated with NFPA or WildfireList.</p>
+        <p>A checkmark means the public license record status is CLEAR. It does not mean this directory inspected the work or recommends the business. Confirm the current status on the CSLB record. Firewise USA is a registered trademark of the National Fire Protection Association. This demo is not affiliated with NFPA.</p>
         <p>© ${new Date().getFullYear()} Fire Safe Contractor Directory demo.</p>
       </div>
     </footer>`;
