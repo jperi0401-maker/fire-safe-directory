@@ -2,6 +2,7 @@ import http from "node:http";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { searchHomeownerContractors } from "./lib/cslb.js";
 
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), "public");
 const claimsPath = path.join(path.dirname(fileURLToPath(import.meta.url)), "claims.json");
@@ -101,6 +102,15 @@ async function handleApi(req, res, url) {
   }
 
   if (req.method === "GET" && url.pathname === "/api/contractors") {
+    if (url.searchParams.get("homeowner") === "1") {
+      try {
+        const result = await searchHomeownerContractors(url.searchParams);
+        sendJson(res, result.status, result.body);
+      } catch {
+        sendJson(res, 502, { error: "The license lookup did not respond." });
+      }
+      return;
+    }
     const allowed = ["q", "city", "county", "classification", "page", "page_size"];
     const params = [];
     for (const key of allowed) {

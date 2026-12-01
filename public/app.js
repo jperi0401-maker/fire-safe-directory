@@ -300,6 +300,15 @@ function licenseMark(record) {
   return `<a class="status ${clear ? "clear" : "other"}" href="${esc(record.cslb_url)}" target="_blank" rel="noreferrer">${clear ? checkIcon() : ""}License ${esc(status)}</a>`;
 }
 
+function insuranceLabel(status) {
+  const key = String(status || "").trim().toLowerCase();
+  if (!key) return "";
+  if (key === "covered") return "Insurance: workers' comp covered";
+  if (key === "exempt") return "Insurance: workers' comp exempt";
+  if (key === "none" || key === "not covered") return "Insurance: workers' comp none on file";
+  return `Insurance: workers' comp ${key}`;
+}
+
 function contractorCard(row) {
   const license = String(row.license_number);
   const claimed = state.claims.has(license);
@@ -313,7 +322,7 @@ function contractorCard(row) {
         <div class="chips">
           ${licenseMark(row)}
           ${claimed ? `<span class="chip teal">Profile claimed</span>` : ""}
-          ${row.wc_status ? `<span class="chip">${esc(row.wc_status)}</span>` : ""}
+          ${row.wc_status ? `<span class="chip">${esc(insuranceLabel(row.wc_status))}</span>` : ""}
         </div>
       </div>
       <div class="actions">
@@ -431,7 +440,7 @@ function home() {
         <div class="split">
           <a class="panel" href="/pros" data-link>
             <h3>Find a pro</h3>
-            <p>Every active California contractor license, paged statewide, with a checkmark when the status is clear.</p>
+            <p>Small businesses and contractors who work on homes, looked up from the public license file, with a checkmark when the status is clear. Search by name to find any license.</p>
             <span class="inline-link">Browse statewide</span>
           </a>
           <a class="panel" href="/products" data-link>
@@ -511,21 +520,25 @@ function prosPage(params, payload) {
   } else if (!rows.length) {
     body = `<div class="empty"><h2>No licenses matched</h2><p>Try a shorter business name, or clear the measure filter.</p></div>`;
   } else {
-    const maxPage = payload.pagination ? Math.ceil(payload.pagination.total / payload.pagination.page_size) : 1;
+    const maxPage = payload.pagination?.page_size ? Math.ceil(Number(payload.pagination.total || 0) / Number(payload.pagination.page_size)) : 1;
+    const fullPage = rows.length >= Number(payload.pagination?.page_size || 20);
+    const countLabel = payload.homeowner
+      ? `Small businesses and contractors who work on homes${trade ? ` · ${esc(classificationLabels([trade])[0] || "this trade")}` : ""}`
+      : `${Number(total || 0).toLocaleString("en-US")} license ${Number(total) === 1 ? "record" : "records"}${trade ? ` · ${esc(classificationLabels([trade])[0] || "this trade")}` : ""}`;
     body = `
-      <p class="count">${Number(total || 0).toLocaleString("en-US")} license ${Number(total) === 1 ? "record" : "records"}${trade ? ` · ${esc(classificationLabels([trade])[0] || "this trade")}` : ""}</p>
+      <p class="count">${countLabel}</p>
       <div class="list">${rows.map(contractorCard).join("")}</div>
-      ${maxPage > 1 ? `<p class="pager">
+      ${payload.homeowner || maxPage > 1 ? `<p class="pager">
         ${pageNum > 1 ? `<a class="btn ghost" href="${pageLink(pageNum - 1)}" data-link>Previous</a>` : ""}
-        <span>Page ${pageNum} of ${maxPage}</span>
-        ${pageNum < maxPage ? `<a class="btn ghost" href="${pageLink(pageNum + 1)}" data-link>Next</a>` : ""}
+        <span>Page ${pageNum}${payload.homeowner ? "" : ` of ${maxPage}`}</span>
+        ${(payload.homeowner ? fullPage : pageNum < maxPage) ? `<a class="btn ghost" href="${pageLink(pageNum + 1)}" data-link>Next</a>` : ""}
       </p>` : ""}`;
   }
   return `
     <div class="wrap page-hero">
       <p class="kicker">Directory</p>
       <h1>Find a pro</h1>
-      <p class="sub">Demo directory results for ${esc(scope)}. A checkmark means the public license status is CLEAR.${asOf}${payload.relaxed ? " No exact city match, so these are name matches." : ""}</p>
+      <p class="sub">${payload.homeowner ? `Demo directory of small businesses and contractors who work on homes in ${esc(scope)}` : `Demo directory results for ${esc(scope)}`}. A checkmark means the public license status is CLEAR. Insurance notes refer to workers' compensation on the public record.${asOf}${payload.relaxed ? " No exact city match, so these are name matches." : ""}</p>
       <form class="filters" data-pros-filter>
         <input name="q" value="${esc(q)}" placeholder="Business name or city" aria-label="Search businesses">
         <select name="county" aria-label="County">${countyOptions}</select>
@@ -560,6 +573,7 @@ async function loadDirectory(params) {
   if (q.trim()) query.set("q", q.trim());
   if (city) query.set("city", city);
   if (trade) query.set("classification", trade);
+  if (!q.trim()) query.set("homeowner", "1");
   query.set("page", params.get("page") || "1");
   query.set("page_size", "20");
   const response = await fetch(`/api/contractors?${query}`);
@@ -904,7 +918,7 @@ async function loadLive(gen) {
     paintSpotlight();
     return;
   }
-  const response = await fetch("/api/contractors?page_size=4");
+  const response = await fetch("/api/contractors?homeowner=1&page_size=4");
   const body = await response.json();
   if (gen !== renderGen || !response.ok) return;
   state.live = body.data || [];
@@ -913,7 +927,7 @@ async function loadLive(gen) {
   if (route().path !== "/") return;
   const count = document.getElementById("statewide-count");
   if (count) {
-    count.textContent = `${Number(state.total).toLocaleString("en-US")} licensed contractors statewide${state.asOf ? `, as of ${state.asOf}` : ""}.`;
+    count.textContent = `Small businesses and contractors who work on homes${state.asOf ? `, records as of ${state.asOf}` : ""}.`;
   }
   paintSpotlight();
 }
