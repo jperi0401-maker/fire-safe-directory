@@ -1,5 +1,13 @@
 {
   "rewrites": [
-    { "source": "/((?!api/).*)", "destination": "/index.html" }
+    { "source": "/pros", "destination": "/index.html" },
+    { "source": "/products", "destination": "/index.html" },
+    { "source": "/savings", "destination": "/index.html" },
+    { "source": "/needs", "destination": "/index.html" },
+    { "source": "/list", "destination": "/index.html" },
+    { "source": "/response", "destination": "/index.html" },
+    { "source": "/about", "destination": "/index.html" },
+    { "source": "/claim", "destination": "/index.html" },
+    { "source": "/measures/:path*", "destination": "/index.html" }
   ]
 }
