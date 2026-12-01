@@ -138,6 +138,7 @@ const state = {
   notice: "",
   listed: null,
   claims: new Set(),
+  contacts: {},
   claimResult: null,
   live: null,
   total: 0,
@@ -193,6 +194,7 @@ function countyPhrase(list) {
 }
 
 function navigate(url) {
+  state.modal = null;
   const next = new URL(url, location.origin);
   if (next.pathname === location.pathname && next.search === location.search) {
     render();
@@ -327,6 +329,7 @@ function contractorCard(row) {
       </div>
       <div class="actions">
         <a class="btn" href="${esc(row.cslb_url)}" target="_blank" rel="noreferrer">CSLB record</a>
+        <button class="btn ghost" type="button" data-contact-business="${esc(license)}" data-business-name="${esc(row.business_name)}">Contact this business</button>
         <a class="btn ghost" href="/claim?license=${encodeURIComponent(license)}" data-link>${claimed ? "Claim on file" : "Claim this business"}</a>
       </div>
     </article>`;
@@ -362,7 +365,7 @@ function liveCard(row) {
         <p class="meta">${esc(row.county || "California")} County · License ${esc(row.license_number)}</p>
         ${classificationBlock(row.classifications)}
         <div class="chips">${licenseMark(row)}</div>
-        <a class="btn block" href="/pros?license=${encodeURIComponent(row.license_number)}" data-link>View this license</a>
+        <button class="btn block" type="button" data-contact-business="${esc(row.license_number)}" data-business-name="${esc(row.business_name)}">Contact this business</button>
       </div>
     </article>`;
 }
@@ -816,7 +819,7 @@ function claimPage(record) {
       <div class="wrap page-hero">
         <p class="kicker">Businesses</p>
         <h1>Claim your profile</h1>
-        <p class="sub">Enter the CSLB license number. We look up the business, show whether the license is clear, and let you attach your contact details to that record.</p>
+          <p class="sub">Enter the CSLB license number. Add the business email, phone, website, or all three. Those are what a homeowner sees on Contact this business.</p>
         <form class="search-row" data-claim-lookup>
           <input name="license" inputmode="numeric" placeholder="CSLB license number" aria-label="License number" required>
           <button class="btn" type="submit">Look up</button>
@@ -839,8 +842,10 @@ function claimPage(record) {
               <option>Employee</option>
             </select>
           </label>
-          <label class="field"><span>Email</span><input name="email" type="email" required></label>
-          <label class="field"><span>Phone</span><input name="phone" required></label>
+          <label class="field"><span>Business email</span><input name="email" type="email" placeholder="name@business.com"></label>
+          <label class="field"><span>Business phone</span><input name="phone" placeholder="(555) 555-0100"></label>
+          <label class="field wide"><span>Website</span><input name="website" placeholder="https://example.com"></label>
+          <div class="field wide"><p class="fine">Add an email, a phone number, a website, or all three. The public license file does not include them.</p></div>
           <div class="field wide">
             <button class="btn" type="submit" ${claimed ? "disabled" : ""}>${claimed ? "Already claimed" : "Claim this business"}</button>
           </div>
@@ -871,8 +876,62 @@ function page() {
   return notFound();
 }
 
+function safeWebsite(value) {
+  const raw = String(value || "").trim();
+  if (!raw) return "";
+  const withScheme = /^https?:\/\//i.test(raw) ? raw : `https://${raw}`;
+  try {
+    const url = new URL(withScheme);
+    if ((url.protocol !== "http:" && url.protocol !== "https:") || !url.hostname.includes(".")) return "";
+    return url.href;
+  } catch {
+    return "";
+  }
+}
+
+function businessContact(license) {
+  return state.contacts[String(license)] || {};
+}
+
+function contactMethodList(contact) {
+  const items = [];
+  if (contact.email) items.push(`<li><span>Email</span><a href="mailto:${esc(contact.email)}">${esc(contact.email)}</a></li>`);
+  if (contact.phone) {
+    const digits = String(contact.phone).replace(/[^\d+]/g, "");
+    items.push(`<li><span>Phone</span><a href="tel:${esc(digits)}">${esc(contact.phone)}</a></li>`);
+  }
+  const website = safeWebsite(contact.website);
+  if (website) items.push(`<li><span>Website</span><a href="${esc(website)}" target="_blank" rel="noreferrer">${esc(website.replace(/^https?:\/\//, ""))}</a></li>`);
+  return items.join("");
+}
+
 function modal() {
   if (!state.modal) return "";
+  if (String(state.modal).startsWith("business:")) {
+    const license = String(state.modal).slice("business:".length);
+    const contact = businessContact(license);
+    const methods = contactMethodList(contact);
+    return `
+      <div class="modal-back" data-close-modal>
+        <div class="modal" role="dialog" aria-modal="true" aria-labelledby="contact-title">
+          <h3 id="contact-title">Contact ${esc(state.contactName || "this business")}</h3>
+          ${methods
+            ? `<ul class="contact-methods">${methods}</ul>`
+            : `<p>This business has not listed an email, phone, or website. The public license file does not include them.</p>
+               <p><a class="btn" href="/claim?license=${encodeURIComponent(license)}" data-link>Add contact details</a></p>`}
+          <form data-contact-form>
+            <label class="field"><span>Your name</span><input name="who" required></label>
+            <label class="field" style="margin-top:10px"><span>Your email or phone</span><input name="reach" required></label>
+            <label class="field" style="margin-top:10px"><span>What you need</span><textarea name="note" required></textarea></label>
+            <div style="display:flex;gap:8px;margin-top:14px">
+              <button class="btn" type="submit">Send</button>
+              <button class="btn ghost" type="button" data-close-modal>Close</button>
+            </div>
+            <p class="hint" data-sent hidden>Saved on this page only. This demo does not email the business. Use the email, phone, or website above when they are listed.</p>
+          </form>
+        </div>
+      </div>`;
+  }
   const pro = proById[state.modal];
   if (!pro) return "";
   return `
@@ -919,9 +978,13 @@ async function loadLive(gen) {
     return;
   }
   const response = await fetch("/api/contractors?homeowner=1&page_size=4");
+  const claimsResponse = await fetch("/api/claims");
   const body = await response.json();
+  const claimsBody = await claimsResponse.json().catch(() => ({}));
   if (gen !== renderGen || !response.ok) return;
   state.live = body.data || [];
+  state.contacts = claimsBody.contacts || state.contacts;
+  state.claims = new Set((claimsBody.licenses || [...state.claims]).map(String));
   state.total = body.pagination?.total || 0;
   state.asOf = body.meta?.as_of || "";
   if (route().path !== "/") return;
@@ -943,6 +1006,7 @@ async function render() {
       const claimsBody = await claimsResponse.json();
       if (gen !== renderGen) return;
       state.claims = new Set((claimsBody.licenses || []).map(String));
+      state.contacts = claimsBody.contacts || {};
       if (bits[0] === "pros") {
         const payload = await loadDirectory(params);
         if (gen !== renderGen) return;
@@ -1002,6 +1066,14 @@ document.addEventListener("click", (event) => {
   const contact = event.target.closest("[data-contact]");
   if (contact) {
     state.modal = contact.dataset.contact;
+    state.contactName = "";
+    render();
+    return;
+  }
+  const business = event.target.closest("[data-contact-business]");
+  if (business) {
+    state.modal = `business:${business.dataset.contactBusiness}`;
+    state.contactName = business.dataset.businessName || "";
     render();
     return;
   }
@@ -1185,6 +1257,15 @@ async function submitClaim(form) {
   const error = form.querySelector("[data-claim-error]");
   const button = form.querySelector("button");
   button.disabled = true;
+  const email = String(data.get("email") || "").trim();
+  const phone = String(data.get("phone") || "").trim();
+  const website = String(data.get("website") || "").trim();
+  if (!email && !phone && !website) {
+    error.hidden = false;
+    error.textContent = "Add a business email, phone, website, or all three.";
+    button.disabled = false;
+    return;
+  }
   try {
     const response = await fetch("/api/claims", {
       method: "POST",
@@ -1192,8 +1273,9 @@ async function submitClaim(form) {
       body: JSON.stringify({
         licenseNumber: data.get("licenseNumber"),
         contactName: data.get("contactName"),
-        email: data.get("email"),
-        phone: data.get("phone"),
+        email,
+        phone,
+        website,
         role: data.get("role"),
       }),
     });
@@ -1205,6 +1287,8 @@ async function submitClaim(form) {
       return;
     }
     state.claimResult = body;
+    state.claims.add(String(body.licenseNumber));
+    state.contacts[String(body.licenseNumber)] = { email, phone, website: safeWebsite(website) };
     render();
   } catch {
     error.hidden = false;

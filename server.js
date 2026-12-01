@@ -73,6 +73,32 @@ async function prelien(pathname, searchParams) {
   return { status: upstream.status, body };
 }
 
+function publicClaims(claims) {
+  const contacts = {};
+  for (const claim of claims) {
+    contacts[String(claim.licenseNumber)] = {
+      email: claim.email || "",
+      phone: claim.phone || "",
+      website: claim.website || "",
+    };
+  }
+  return { licenses: Object.keys(contacts), contacts };
+}
+
+function cleanWebsite(value) {
+  const raw = String(value || "").trim().slice(0, 200);
+  if (!raw) return "";
+  const withScheme = /^https?:\/\//i.test(raw) ? raw : `https://${raw}`;
+  let url;
+  try {
+    url = new URL(withScheme);
+  } catch {
+    return null;
+  }
+  if (url.protocol !== "http:" && url.protocol !== "https:" || !url.hostname.includes(".")) return null;
+  return url.href;
+}
+
 async function handleApi(req, res, url) {
   const licenseMatch = url.pathname.match(/^\/api\/license\/(\d{1,8})$/);
   if (req.method === "GET" && licenseMatch) {
@@ -129,8 +155,7 @@ async function handleApi(req, res, url) {
   }
 
   if (req.method === "GET" && url.pathname === "/api/claims") {
-    const licenses = readClaims().map((claim) => String(claim.licenseNumber));
-    sendJson(res, 200, { licenses });
+    sendJson(res, 200, publicClaims(readClaims()));
     return;
   }
 
@@ -146,9 +171,12 @@ async function handleApi(req, res, url) {
     const contactName = String(payload.contactName || "").trim().slice(0, 120);
     const email = String(payload.email || "").trim().slice(0, 160);
     const phone = String(payload.phone || "").trim().slice(0, 40);
+    const website = cleanWebsite(payload.website);
     const role = String(payload.role || "").trim().slice(0, 40);
-    if (!/^\d{1,8}$/.test(licenseNumber) || contactName.length < 2 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-      sendJson(res, 400, { error: "Enter a license number, your name, and a valid email." });
+    const emailOk = !email || /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
+    const phoneOk = !phone || (phone.replace(/\D/g, "").length >= 7 && phone.length <= 40);
+    if (!/^\d{1,8}$/.test(licenseNumber) || contactName.length < 2 || !emailOk || !phoneOk || website === null || (!email && !phone && !website)) {
+      sendJson(res, 400, { error: "Enter your name and at least one of a business email, phone, or website." });
       return;
     }
     const lookup = await prelien(`/license/${licenseNumber}`, []);
@@ -167,6 +195,7 @@ async function handleApi(req, res, url) {
       contactName,
       email,
       phone,
+      website,
       role,
       claimedAt: new Date().toISOString(),
     });

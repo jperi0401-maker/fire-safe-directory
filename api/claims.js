@@ -3,7 +3,29 @@ import { prelien } from "../lib/cslb.js";
 const claims = [];
 
 function publicClaims() {
-  return { licenses: claims.map((claim) => String(claim.licenseNumber)) };
+  const contacts = {};
+  for (const claim of claims) {
+    contacts[String(claim.licenseNumber)] = {
+      email: claim.email || "",
+      phone: claim.phone || "",
+      website: claim.website || "",
+    };
+  }
+  return { licenses: Object.keys(contacts), contacts };
+}
+
+function cleanWebsite(value) {
+  const raw = String(value || "").trim().slice(0, 200);
+  if (!raw) return "";
+  const withScheme = /^https?:\/\//i.test(raw) ? raw : `https://${raw}`;
+  let url;
+  try {
+    url = new URL(withScheme);
+  } catch {
+    return null;
+  }
+  if (url.protocol !== "http:" && url.protocol !== "https:" || !url.hostname.includes(".")) return null;
+  return url.href;
 }
 
 export default async function handler(req, res) {
@@ -20,9 +42,12 @@ export default async function handler(req, res) {
   const contactName = String(payload.contactName || "").trim().slice(0, 120);
   const email = String(payload.email || "").trim().slice(0, 160);
   const phone = String(payload.phone || "").trim().slice(0, 40);
+  const website = cleanWebsite(payload.website);
   const role = String(payload.role || "").trim().slice(0, 40);
-  if (!/^\d{1,8}$/.test(licenseNumber) || contactName.length < 2 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-    res.status(400).json({ error: "Enter a license number, your name, and a valid email." });
+  const emailOk = !email || /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
+  const phoneOk = !phone || (phone.replace(/\D/g, "").length >= 7 && phone.length <= 40);
+  if (!/^\d{1,8}$/.test(licenseNumber) || contactName.length < 2 || !emailOk || !phoneOk || website === null || (!email && !phone && !website)) {
+    res.status(400).json({ error: "Enter your name and at least one of a business email, phone, or website." });
     return;
   }
   const lookup = await prelien(`/license/${licenseNumber}`, []);
@@ -40,6 +65,7 @@ export default async function handler(req, res) {
     contactName,
     email,
     phone,
+    website,
     role,
     claimedAt: new Date().toISOString(),
   });
