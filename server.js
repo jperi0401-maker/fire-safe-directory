@@ -3,8 +3,9 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
-const root = path.dirname(fileURLToPath(import.meta.url));
-const claimsPath = path.join(root, "claims.json");
+const root = path.join(path.dirname(fileURLToPath(import.meta.url)), "public");
+const claimsPath = path.join(path.dirname(fileURLToPath(import.meta.url)), "claims.json");
+const memoryClaims = [];
 const types = {
   ".html": "text/html; charset=utf-8",
   ".css": "text/css; charset=utf-8",
@@ -21,6 +22,7 @@ function sendJson(res, status, body) {
 }
 
 function readClaims() {
+  if (process.env.VERCEL) return memoryClaims;
   try {
     const parsed = JSON.parse(fs.readFileSync(claimsPath, "utf8"));
     return Array.isArray(parsed) ? parsed : [];
@@ -30,6 +32,11 @@ function readClaims() {
 }
 
 function writeClaims(claims) {
+  if (process.env.VERCEL) {
+    memoryClaims.length = 0;
+    memoryClaims.push(...claims);
+    return;
+  }
   fs.writeFileSync(claimsPath, JSON.stringify(claims, null, 2));
 }
 
@@ -206,6 +213,8 @@ const server = http.createServer(async (req, res) => {
     });
   });
 });
+
+export default server;
 
 const port = process.env.PORT || 5173;
 server.listen(port, () => {
