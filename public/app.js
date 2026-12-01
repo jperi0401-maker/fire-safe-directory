@@ -302,15 +302,6 @@ function licenseMark(record) {
   return `<a class="status ${clear ? "clear" : "other"}" href="${esc(record.cslb_url)}" target="_blank" rel="noreferrer">${clear ? checkIcon() : ""}License ${esc(status)}</a>`;
 }
 
-function insuranceLabel(status) {
-  const key = String(status || "").trim().toLowerCase();
-  if (!key) return "";
-  if (key === "covered") return "Insurance: workers' comp covered";
-  if (key === "exempt") return "Insurance: workers' comp exempt";
-  if (key === "none" || key === "not covered") return "Insurance: workers' comp none on file";
-  return `Insurance: workers' comp ${key}`;
-}
-
 function contractorCard(row) {
   const license = String(row.license_number);
   const claimed = state.claims.has(license);
@@ -324,7 +315,6 @@ function contractorCard(row) {
         <div class="chips">
           ${licenseMark(row)}
           ${claimed ? `<span class="chip teal">Profile claimed</span>` : ""}
-          ${row.wc_status ? `<span class="chip">${esc(insuranceLabel(row.wc_status))}</span>` : ""}
         </div>
       </div>
       <div class="actions">
@@ -541,7 +531,7 @@ function prosPage(params, payload) {
     <div class="wrap page-hero">
       <p class="kicker">Directory</p>
       <h1>Find a pro</h1>
-      <p class="sub">${payload.homeowner ? `Demo directory of small businesses and contractors who work on homes in ${esc(scope)}` : `Demo directory results for ${esc(scope)}`}. A checkmark means the public license status is CLEAR. Insurance notes refer to workers' compensation on the public record.${asOf}${payload.relaxed ? " No exact city match, so these are name matches." : ""}</p>
+      <p class="sub">${payload.homeowner ? `Demo directory of small businesses and contractors who work on homes in ${esc(scope)}` : `Demo directory results for ${esc(scope)}`}. A checkmark means the public license status is CLEAR.${asOf}${payload.relaxed ? " No exact city match, so these are name matches." : ""}</p>
       <form class="filters" data-pros-filter>
         <input name="q" value="${esc(q)}" placeholder="Business name or city" aria-label="Search businesses">
         <select name="county" aria-label="County">${countyOptions}</select>
