@@ -173,8 +173,8 @@ async function handleApi(req, res, url) {
   sendJson(res, 404, { error: "Not found" });
 }
 
-const server = http.createServer(async (req, res) => {
-  const url = new URL(req.url, "http://localhost");
+async function handle(req, res) {
+  const url = new URL(req.url || "/", "http://localhost");
   let pathname = decodeURIComponent(url.pathname);
   if (pathname.includes("..")) {
     res.writeHead(400);
@@ -212,11 +212,20 @@ const server = http.createServer(async (req, res) => {
       res.end(html);
     });
   });
-});
+}
 
-export default server;
+export default handle;
 
-const port = process.env.PORT || 5173;
-server.listen(port, () => {
-  console.log(`Fire Safe Directory at http://localhost:${port}`);
-});
+if (!process.env.VERCEL) {
+  const port = process.env.PORT || 5173;
+  http.createServer((req, res) => {
+    handle(req, res).catch(() => {
+      if (!res.headersSent) {
+        res.writeHead(500, { "Content-Type": "text/plain; charset=utf-8" });
+        res.end("Server error");
+      }
+    });
+  }).listen(port, () => {
+    console.log(`Fire Safe Directory at http://localhost:${port}`);
+  });
+}
