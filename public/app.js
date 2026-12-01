@@ -215,7 +215,7 @@ function header(current) {
     `<a href="${href}" data-link class="${current === href ? "active" : ""}">${label}</a>`;
   return `
     <a class="skip" href="#main">Skip to content</a>
-    <div class="demo-bar">Live statewide directory styled with the <strong>California Fire Safe Council</strong> palette. Contractor names and license status come from public CSLB records. Not an official CFSC service.</div>
+    <div class="demo-bar">Demo statewide directory styled with the <strong>California Fire Safe Council</strong> palette. Contractor names and license status come from public CSLB records. Not an official CFSC service.</div>
     <header class="site-header">
       <div class="header-inner">
         <a class="brand" href="/" data-link>
@@ -525,7 +525,7 @@ function prosPage(params, payload) {
     <div class="wrap page-hero">
       <p class="kicker">Directory</p>
       <h1>Find a pro</h1>
-      <p class="sub">Live results for ${esc(scope)}. A checkmark means the public license status is CLEAR.${asOf}${payload.relaxed ? " No exact city match, so these are name matches." : ""}</p>
+      <p class="sub">Demo directory results for ${esc(scope)}. A checkmark means the public license status is CLEAR.${asOf}${payload.relaxed ? " No exact city match, so these are name matches." : ""}</p>
       <form class="filters" data-pros-filter>
         <input name="q" value="${esc(q)}" placeholder="Business name or city" aria-label="Search businesses">
         <select name="county" aria-label="County">${countyOptions}</select>
