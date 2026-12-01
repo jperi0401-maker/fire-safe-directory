@@ -217,12 +217,12 @@ function header(current) {
     `<a href="${href}" data-link class="${current === href ? "active" : ""}">${label}</a>`;
   return `
     <a class="skip" href="#main">Skip to content</a>
-    <div class="demo-bar">Demo statewide directory styled with the <strong>California Fire Safe Council</strong> palette. Contractor names and license status come from public CSLB records. Not an official CFSC service.</div>
+    <div class="demo-bar">Demo fire safe contractor directory. Contractor names and license status come from public CSLB records.</div>
     <header class="site-header">
       <div class="header-inner">
         <a class="brand" href="/" data-link>
           ${logo()}
-          <span class="wordmark"><strong>Fire Safe</strong><span>Directory</span></span>
+          <span class="wordmark"><strong>Fire Safe</strong><span>Contractor Directory</span></span>
         </a>
         <button class="nav-toggle" type="button" data-nav-toggle aria-expanded="false">Menu</button>
         <nav class="nav" id="site-nav" aria-label="Primary">
@@ -258,8 +258,8 @@ function footer() {
     <footer class="site-footer">
       <div class="wrap footer-grid">
         <div>
-          <h2>Fire Safe Directory</h2>
-          <p>A sample California guide to home hardening, local contractors, and the discounts that work can earn. Visual design follows the California Fire Safe Council brand colors and type.</p>
+          <h2>Fire Safe Contractor Directory</h2>
+          <p>A demo California guide to home hardening, licensed contractors, and the discounts that work can earn.</p>
         </div>
         ${col("Prepare", [
           ["/needs", "What my home needs"],
@@ -279,8 +279,8 @@ function footer() {
         ])}
       </div>
       <div class="wrap legal">
-        <p>A checkmark means the public license record status is CLEAR. It does not mean this directory inspected the work or recommends the business. Confirm the current status on the CSLB record. Firewise USA is a registered trademark of the National Fire Protection Association. This demo is not affiliated with NFPA, the California Fire Safe Council, or WildfireList.</p>
-        <p>© ${new Date().getFullYear()} Fire Safe Directory demo.</p>
+        <p>A checkmark means the public license record status is CLEAR. It does not mean this directory inspected the work or recommends the business. Confirm the current status on the CSLB record. Firewise USA is a registered trademark of the National Fire Protection Association. This demo is not affiliated with NFPA or WildfireList.</p>
+        <p>© ${new Date().getFullYear()} Fire Safe Contractor Directory demo.</p>
       </div>
     </footer>`;
 }
@@ -666,12 +666,11 @@ function savingsPage() {
           </ol>
           <p>Discount amounts change. Confirm the current schedule with the <a href="https://www.insurance.ca.gov/" target="_blank" rel="noreferrer">California Department of Insurance</a> or your policy documents rather than relying on a third-party percentage.</p>
           <h2 id="grants">Grants and rebates</h2>
-          <p>Cities, counties, fire safe councils, and water districts sometimes help pay for chipping, roof work, or vent upgrades. Anything marked Sample below is an illustration of how a listing would read. It is not an open program.</p>
+          <p>Cities, counties, and water districts sometimes help pay for chipping, roof work, or vent upgrades. Anything marked Sample below is an illustration of how a listing would read. It is not an open program.</p>
         </div>
         <aside class="panel">
           <h3>Start here</h3>
-          <p>Your local fire safe council is the right place to ask which rebate is funded this season.</p>
-          <a class="btn" href="https://cafiresafecouncil.org/" target="_blank" rel="noreferrer">California Fire Safe Council</a>
+          <p>Ask your city or county which rebate is funded this season.</p>
         </aside>
       </div>
       <div class="list" style="margin-top:18px">
@@ -772,8 +771,7 @@ function aboutPage() {
       <p class="kicker">About this demo</p>
       <h1>How listings work</h1>
       <div class="prose">
-        <p>Fire Safe Directory copies the job of a public wildfire-contractor guide: help a California homeowner move from “what should I fix?” to “who does that work?” and “can the work lower my premium?”</p>
-        <p>The look follows the California Fire Safe Council brand system published in its 2021 guidelines: forest green, gold, charcoal, sage, Barlow Semi Condensed, and Source Sans. The mark in the header is original to this demo.</p>
+        <p>Fire Safe Contractor Directory helps a California homeowner move from “what should I fix?” to “who does that work?” and “can the work lower my premium?”</p>
         <p>Find a Pro calls a public read of California contractor license records. When the status is CLEAR, the listing shows a checkmark and links to the official CSLB detail page. A claim stores the contact request on this computer. It does not transfer the license, and it is not an endorsement.</p>
         <p>Community programs such as Firewise USA belong to their sponsors. Mentioning them is how a homeowner finds the program, not a claim of partnership.</p>
       </div>
@@ -947,8 +945,8 @@ let renderGen = 0;
 function paint(main) {
   const { path } = route();
   document.title = path === "/"
-    ? "Fire Safe Directory | California home hardening"
-    : "Fire Safe Directory";
+    ? "Fire Safe Contractor Directory | California home hardening"
+    : "Fire Safe Contractor Directory";
   document.getElementById("app").innerHTML = `${header(path)}<main id="main">${main}</main>${footer()}${modal()}`;
   clearInterval(state.timer);
   if (path === "/") {

@@ -265,6 +265,6 @@ if (!process.env.VERCEL) {
       }
     });
   }).listen(port, () => {
-    console.log(`Fire Safe Directory at http://localhost:${port}`);
+    console.log(`Fire Safe Contractor Directory at http://localhost:${port}`);
   });
 }

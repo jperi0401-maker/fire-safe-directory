@@ -107,7 +107,7 @@ export const measures = [
     detail:
       "Beyond the first five feet, California defensible space work thins and separates plants so a fire drops from the crowns to the ground and has less continuous fuel. Limbing up trees, breaking up shrub groups, and keeping grass short are the usual tasks. Rules are set by the state and local fire agencies and can vary by parcel.",
     homeowner:
-      "A local fire safe council or a mitigation specialist can walk the lot and mark what to prune, what to remove, and what to leave.",
+      "A mitigation specialist can walk the lot and mark what to prune, what to remove, and what to leave.",
   },
   {
     slug: "firewise",
@@ -118,7 +118,7 @@ export const measures = [
     detail:
       "Firewise USA is a recognition program of the National Fire Protection Association. Neighbors organize, assess risk, and invest a set amount of effort each year in home hardening and vegetation work. A recognized site is a community effort, not a single-house upgrade. This directory is not affiliated with or endorsed by NFPA.",
     homeowner:
-      "Ask your homeowners association or local fire safe council whether a site already exists. Starting one takes a small group and a written action plan.",
+      "Ask your homeowners association whether a site already exists. Starting one takes a small group and a written action plan.",
   },
   {
     slug: "frrc",
@@ -129,7 +129,7 @@ export const measures = [
     detail:
       "California recognizes some communities that meet a defined set of wildfire risk-reduction standards. The designation sits above any one house: it looks at local rules, defensible space, and community work. Whether it affects a premium is decided by the insurer and the California Department of Insurance, not by this directory.",
     homeowner:
-      "Check with your city, county, or local fire safe council to see whether your community is pursuing or already holds the designation.",
+      "Check with your city or county to see whether your community is pursuing or already holds the designation.",
   },
 ];
 
@@ -419,7 +419,7 @@ export const grants = [
     place: "Sample · Nevada County",
     kind: "Chipping",
     summary:
-      "An illustrative program: a crew chips piles residents pull to the road after defensible-space pruning. Confirm any real program with the local fire safe council.",
+      "An illustrative program: a crew chips piles residents pull to the road after defensible-space pruning. Confirm any real program with your city or county.",
   },
   {
     name: "Ember-zone materials rebate",
@@ -440,7 +440,7 @@ export const grants = [
     place: "Sample · Butte County",
     kind: "Chipping",
     summary:
-      "An illustrative drop-off and curbside chipping day coordinated with a local fire safe council.",
+      "An illustrative drop-off and curbside chipping day run by a city or county.",
   },
   {
     name: "Vent replacement assistance",
